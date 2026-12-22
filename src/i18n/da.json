@@ -1,4 +1,5 @@
 {
+  "%1 px": "%1 px",
   "%1 px/s": "%1 px/s",
   "Add a script to start reading.": "Tilføj et manuskript for at begynde at læse.",
   "Close": "Luk",
@@ -12,6 +13,7 @@
   "Pause": "Pause",
   "Play": "Afspil",
   "Read": "Læs",
+  "Reading width": "Læsebredde",
   "Restart": "Start forfra",
   "Script": "Manuskript",
   "Slower": "Langsommere",

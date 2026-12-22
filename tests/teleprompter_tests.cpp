@@ -245,6 +245,20 @@ private slots:
         QCOMPARE(original.readAll(), QByteArray("original"));
     }
 
+    void readingWidthDefaultsAndPersists() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("draft.json");
+        QVERIFY(write(path, R"({"script":"Old draft","speed":55})"));
+        Backend backend(path);
+        QCOMPARE(backend.readingWidth(), 300);
+        backend.setReadingWidth(240);
+        QCOMPARE(backend.script(), QString("Old draft"));
+        QCOMPARE(backend.speed(), 55.0);
+        QCOMPARE(Backend(path).readingWidth(), 240);
+        backend.setReadingWidth(800);
+        QCOMPARE(backend.readingWidth(), 420);
+    }
+
     void staleInstanceDoesNotOverwriteNewerDraft() {
         QTemporaryDir dir;
         const auto path = dir.filePath("draft.json");
@@ -489,6 +503,12 @@ private slots:
 
         auto *editor = item(window->contentItem(), "scriptEditor");
         QVERIFY(editor && editor->isVisible());
+        auto *widthSlider = item(window->contentItem(), "readingWidthSlider");
+        QVERIFY(widthSlider && widthSlider->isVisible());
+        widthSlider->forceActiveFocus();
+        QTest::keyClick(window, Qt::Key_Left);
+        QCOMPARE(backend.readingWidth(), 290);
+        editor->forceActiveFocus();
         const auto click = [&](const QString &name) {
             auto *button = item(window->contentItem(), name);
             QVERIFY2(button && button->isVisible() && button->isEnabled(), qPrintable(name));
@@ -504,6 +524,14 @@ private slots:
         auto *prompt = item(window->contentItem(), "readingScript");
         QVERIFY(prompt && prompt->isVisible());
         QCOMPARE(prompt->property("text").toString(), script);
+        QCOMPARE(prompt->width(), 290.0);
+        QCOMPARE(prompt->mapToScene({prompt->width() / 2, 0}).x(), window->width() / 2.0);
+        QVERIFY(prompt->mapToScene({0, 0}).y() <= 6);
+        auto *viewport = item(window->contentItem(), "readingViewport");
+        QVERIFY(viewport && viewport->clip());
+        QCOMPARE(viewport->height(), 2 * prompt->property("lineHeight").toDouble());
+        auto *close = item(window->contentItem(), "closeButton");
+        QVERIFY(close && close->mapToScene({0, 0}).y() >= viewport->height());
         click("speedUp");
         QCOMPARE(backend.speed(), 45.0);
         click("playButton");

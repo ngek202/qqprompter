@@ -27,6 +27,7 @@ Backend::Backend(QString draftPath, QObject *parent) : QObject(parent), m_draftP
     m_hasText = !m_script.trimmed().isEmpty();
     m_editing = !m_hasText;
     m_speed = qBound(10.0, draft.value("speed").toDouble(), 160.0);
+    m_readingWidth = qBound(220, draft.value("readingWidth").toInt(300), 420);
 }
 
 void Backend::edit() {
@@ -63,6 +64,15 @@ void Backend::setSpeed(double speed) {
         return;
     m_speed = speed;
     emit speedChanged();
+    persist();
+}
+
+void Backend::setReadingWidth(int width) {
+    width = qBound(220, width, 420);
+    if (m_readingWidth == width)
+        return;
+    m_readingWidth = width;
+    emit readingWidthChanged();
     persist();
 }
 
@@ -138,7 +148,8 @@ void Backend::persist() {
     current.close();
     QSaveFile file(m_draftPath);
     file.setDirectWriteFallback(false);
-    const auto bytes = QJsonDocument(QJsonObject{{"script", m_script}, {"speed", m_speed}}).toJson(QJsonDocument::Compact);
+    const auto bytes = QJsonDocument(QJsonObject{{"script", m_script}, {"speed", m_speed},
+                                               {"readingWidth", m_readingWidth}}).toJson(QJsonDocument::Compact);
     if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
         || file.write(bytes) != bytes.size() || !file.commit()) {
         setSaveError(tr("Could not save the draft."), true);

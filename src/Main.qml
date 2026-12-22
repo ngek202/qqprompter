@@ -6,7 +6,9 @@ import QtQuick.Layouts
 ApplicationWindow {
     id: win
     width: Math.min(620, Screen.width || 620)
-    height: Math.min(backend.editing ? 380 : 194, Screen.height || 380)
+    height: Math.min(backend.editing ? 380 : 2 * scriptView.lineHeight + 9
+                     + controls.Layout.preferredHeight
+                     + (saveNotice.visible ? Math.ceil(saveNotice.implicitHeight) : 0), Screen.height || 380)
     flags: Qt.FramelessWindowHint
     title: qsTr("Teleprompter")
     color: theme.background
@@ -62,81 +64,40 @@ ApplicationWindow {
         LayoutMirroring.enabled: win.rightToLeft
         LayoutMirroring.childrenInherit: true
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 12
-            Layout.rightMargin: 8
-            spacing: 0
-
-            Item {
-                id: handle
-                objectName: "dragHandle"
-                Layout.fillWidth: true
-                Layout.preferredHeight: 30
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    // The grip itself stays aligned with the center of the reading surface.
-                    anchors.horizontalCenterOffset: (closeButton.width - 4) / 2
-                    width: 30
-                    height: 3
-                    radius: 1.5
-                    color: theme.foreground
-                    opacity: drag.containsMouse ? 0.85 : 0.45
-                }
-                MouseArea {
-                    id: drag
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                    preventStealing: true
-                    onPressed: mouse => win.placement?.beginDrag(handle.mapToItem(win.contentItem, mouse.x, mouse.y))
-                    onPositionChanged: win.placement?.dragTo()
-                    onReleased: win.placement?.endDrag()
-                    onCanceled: win.placement?.cancelDrag()
-                }
-                ToolTip.visible: drag.containsMouse && !drag.pressed
-                ToolTip.delay: 850
-                ToolTip.text: qsTr("Drag to move")
-            }
-
-            Button {
-                id: closeButton
-                objectName: "closeButton"
-                text: qsTr("Close")
-                flat: true
-                Layout.preferredHeight: 32
-                onClicked: win.close()
-            }
-        }
-
         Item {
-            id: panel
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: backend.editing ? 12 : 4
             Layout.leftMargin: 16
             Layout.rightMargin: 16
 
             Item {
-                anchors.fill: parent
+                id: viewport
+                objectName: "readingViewport"
+                width: parent.width
+                height: Math.min(parent.height, 2 * scriptView.lineHeight)
                 visible: !backend.editing
                 clip: true
+
+                FontMetrics { id: readingMetrics; font: scriptView.font }
 
                 Text {
                     id: scriptView
                     objectName: "readingScript"
-                    width: parent.width - 12
+                    width: Math.min(parent.width, backend.readingWidth)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: 8 - backend.position
+                    y: -backend.position
                     text: backend.script
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignLeft
-                    lineHeight: 1.22
+                    lineHeightMode: Text.FixedHeight
+                    lineHeight: Math.ceil(readingMetrics.lineSpacing * 1.15)
                     color: theme.foreground
                     font.pixelSize: 28
                     visible: backend.script.trim().length > 0
-                    readonly property real endPosition: Math.max(8, implicitHeight - font.pixelSize * 1.25)
+                    readonly property real endPosition: backend.script.trim().length > 0
+                        ? Math.max(8, implicitHeight - lineHeight) : 0
                     onEndPositionChanged: backend.setEndPosition(endPosition)
                     Component.onCompleted: backend.setEndPosition(endPosition)
                 }
@@ -182,6 +143,7 @@ ApplicationWindow {
         }
 
         Label {
+            id: saveNotice
             visible: backend.saveError.length > 0
             Layout.fillWidth: true
             Layout.leftMargin: 16
@@ -200,32 +162,37 @@ ApplicationWindow {
         }
 
         RowLayout {
+            id: controls
             Layout.fillWidth: true
+            Layout.preferredHeight: Math.max(48, Math.ceil(implicitHeight))
             Layout.leftMargin: 10
             Layout.rightMargin: 10
             spacing: 4
 
             Label {
                 visible: backend.editing
-                Layout.fillWidth: true
                 Layout.leftMargin: 6
-                text: qsTr("Script")
+                text: qsTr("Reading width")
                 font.weight: Font.Medium
             }
-            Button {
-                id: readButton
-                objectName: "readButton"
+            Slider {
+                id: widthSlider
+                objectName: "readingWidthSlider"
                 visible: backend.editing
-                text: qsTr("Read")
-                highlighted: true
-                Material.roundedScale: theme.radius
-                contentItem: Label {
-                    text: readButton.text
-                    color: theme.accentForeground
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-                onClicked: win.readScript()
+                Layout.preferredWidth: 132
+                Layout.minimumWidth: 60
+                Accessible.name: qsTr("Reading width")
+                from: 220
+                to: 420
+                stepSize: 10
+                snapMode: Slider.SnapAlways
+                value: backend.readingWidth
+                onMoved: if (!pressed) backend.setReadingWidth(value)
+                onPressedChanged: if (!pressed) backend.setReadingWidth(value)
+            }
+            Label {
+                visible: backend.editing
+                text: qsTr("%1 px").arg(widthSlider.value)
             }
             Button {
                 id: playButton
@@ -251,7 +218,36 @@ ApplicationWindow {
                 flat: true
                 onClicked: backend.restart()
             }
-            Item { visible: !backend.editing; Layout.fillWidth: true }
+            Item {
+                id: handle
+                objectName: "dragHandle"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 36
+                Layout.preferredHeight: 38
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 30
+                    height: 3
+                    radius: 1.5
+                    color: theme.foreground
+                    opacity: drag.containsMouse ? 0.85 : 0.45
+                }
+                MouseArea {
+                    id: drag
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                    preventStealing: true
+                    onPressed: mouse => win.placement?.beginDrag(handle.mapToItem(win.contentItem, mouse.x, mouse.y))
+                    onPositionChanged: win.placement?.dragTo()
+                    onReleased: win.placement?.endDrag()
+                    onCanceled: win.placement?.cancelDrag()
+                }
+                ToolTip.visible: drag.containsMouse && !drag.pressed
+                ToolTip.delay: 850
+                ToolTip.text: qsTr("Drag to move")
+            }
             ToolButton {
                 visible: !backend.editing
                 text: "−"
@@ -278,6 +274,27 @@ ApplicationWindow {
                 text: qsTr("Edit")
                 flat: true
                 onClicked: backend.edit()
+            }
+            Button {
+                id: readButton
+                objectName: "readButton"
+                visible: backend.editing
+                text: qsTr("Read")
+                highlighted: true
+                Material.roundedScale: theme.radius
+                contentItem: Label {
+                    text: readButton.text
+                    color: theme.accentForeground
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: win.readScript()
+            }
+            Button {
+                objectName: "closeButton"
+                text: qsTr("Close")
+                flat: true
+                onClicked: win.close()
             }
         }
     }

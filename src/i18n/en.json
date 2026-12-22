@@ -1,4 +1,5 @@
 {
+  "%1 px": "%1 px",
   "%1 px/s": "%1 px/s",
   "Add a script to start reading.": "Add a script to start reading.",
   "Close": "Close",
@@ -12,6 +13,7 @@
   "Pause": "Pause",
   "Play": "Play",
   "Read": "Read",
+  "Reading width": "Reading width",
   "Restart": "Restart",
   "Script": "Script",
   "Slower": "Slower",
