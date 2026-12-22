@@ -7,6 +7,7 @@
 #include <QQmlContext>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
 
@@ -38,7 +39,9 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
 
     Theme theme;
-    Backend backend;
+    const auto draft = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT") ? QString()
+        : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/draft.json";
+    Backend backend(draft);
 
     OverlayWindow placement;
     QQmlApplicationEngine engine;

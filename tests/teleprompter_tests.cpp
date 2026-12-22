@@ -177,10 +177,72 @@ private slots:
 
     void initTestCase() { QQuickStyle::setStyle("Material"); }
 
-    void primaryActionCounts() {
-        Backend backend;
-        backend.primaryAction();
-        QCOMPARE(backend.count(), 1);
+    void scrollsAndStopsWithoutJumping() {
+        QTemporaryDir dir;
+        Backend backend(dir.filePath("draft.json"));
+        backend.finishEdit("Read this next.");
+        backend.setEndPosition(100);
+        backend.togglePlayback();
+        backend.advance(0.5);
+        QCOMPARE(backend.position(), 20.0);
+        backend.setSpeed(80);
+        QCOMPARE(backend.position(), 20.0);
+        backend.advance(2.0);
+        QCOMPARE(backend.position(), 100.0);
+        QVERIFY(!backend.playing());
+        backend.restart();
+        QCOMPARE(backend.position(), 0.0);
+        QVERIFY(!backend.playing());
+    }
+
+    void editingPausesAndOnlyChangedTextRewinds() {
+        QTemporaryDir dir;
+        Backend backend(dir.filePath("draft.json"));
+        QVERIFY(!backend.canPlay());
+        backend.finishEdit(" \n\t");
+        backend.setEndPosition(300);
+        QVERIFY(!backend.canPlay());
+        backend.finishEdit("Hello");
+        backend.setEndPosition(0);
+        QVERIFY(!backend.canPlay());
+        backend.setEndPosition(300);
+        backend.togglePlayback();
+        backend.advance(0.5);
+        backend.edit();
+        QVERIFY(backend.editing());
+        QVERIFY(!backend.playing());
+        backend.finishEdit("Hello");
+        QCOMPARE(backend.position(), 20.0);
+        backend.edit();
+        backend.finishEdit("Goodbye");
+        QCOMPARE(backend.position(), 0.0);
+    }
+
+    void restoresDraftAndHandlesStorageErrors() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("state/draft.json");
+        Backend backend(path);
+        backend.finishEdit("First line\nSecond line.");
+        backend.setSpeed(200);
+        QCOMPARE(backend.speed(), 160.0);
+        Backend restored(path);
+        QCOMPARE(restored.script(), QString("First line\nSecond line."));
+        QCOMPARE(restored.speed(), 160.0);
+        QVERIFY(!restored.editing());
+        QVERIFY(!restored.playing());
+        QCOMPARE(restored.position(), 0.0);
+        QVERIFY(write(path, "not JSON"));
+        Backend corrupt(path);
+        QVERIFY(corrupt.editing());
+        QVERIFY(!corrupt.saveError().isEmpty());
+        QVERIFY(write(dir.filePath("not-directory"), "original"));
+        Backend unavailable(dir.filePath("not-directory/draft.json"));
+        unavailable.finishEdit("Keep my text");
+        QVERIFY(!unavailable.saveError().isEmpty());
+        QCOMPARE(unavailable.script(), QString("Keep my text"));
+        QFile original(dir.filePath("not-directory"));
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        QCOMPARE(original.readAll(), QByteArray("original"));
     }
 
     void themeFallsBack() {

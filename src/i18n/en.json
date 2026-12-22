@@ -1,6 +1,8 @@
 {
   "%Ln presses": { "one": "%Ln press", "other": "%Ln presses" },
   "Count": "Count",
+  "Could not read the saved draft.": "Could not read the saved draft.",
+  "Could not save the draft.": "Could not save the draft.",
   "Count one more": "Count one more",
   "Quit": "Quit",
   "Show or hide the shortcuts": "Show or hide the shortcuts"

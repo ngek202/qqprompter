@@ -1,6 +1,8 @@
 {
   "%Ln presses": { "one": "%Ln tryk", "other": "%Ln tryk" },
   "Count": "Tæl",
+  "Could not read the saved draft.": "Den gemte kladde kunne ikke læses.",
+  "Could not save the draft.": "Kladden kunne ikke gemmes.",
   "Count one more": "Tæl en mere",
   "Quit": "Afslut",
   "Show or hide the shortcuts": "Vis eller skjul genvejene"
