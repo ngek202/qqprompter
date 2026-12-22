@@ -34,7 +34,7 @@ The plugin requires the QQprompter app built and installed above; the widget doe
 
 ```sh
 omarchy plugin validate .
-plugin_dir="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/io.github.ngek202.qqprompter"
+plugin_dir="$HOME/.config/omarchy/plugins/io.github.ngek202.qqprompter"
 install -Dm644 manifest.json "$plugin_dir/manifest.json"
 install -Dm644 BarWidget.qml "$plugin_dir/BarWidget.qml"
 install -Dm644 i18n/en.json "$plugin_dir/i18n/en.json"

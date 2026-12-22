@@ -26,13 +26,21 @@ Instance::Result Instance::start(bool toggle) {
         QLocalSocket socket;
         socket.connectToServer(m_socketPath);
         if (socket.state() == QLocalSocket::ConnectedState || socket.waitForConnected(100)) {
-            // Once sent, never retry: replaying a toggle could undo it.
-            if (socket.write(toggle ? "T" : "S", 1) != 1)
-                return Result::Failed;
-            socket.flush();
-            if (socket.bytesAvailable() || socket.waitForReadyRead(2500))
-                return socket.read(1) == "K" ? Result::Forwarded : Result::Failed;
-            return Result::Failed;
+            const auto readReply = [&socket] {
+                if (socket.bytesAvailable() || socket.waitForReadyRead(2500))
+                    return socket.read(1);
+                return QByteArray();
+            };
+            if (readReply() == "H") {
+                if (socket.write(toggle ? "T" : "S", 1) == 1)
+                    socket.flush();
+                const auto reply = readReply();
+                if (reply == "K")
+                    return Result::Forwarded;
+                // Replay only when the closing reader explicitly declined the command.
+                if (reply != "R")
+                    return Result::Failed;
+            }
         }
         QThread::msleep(25);
     } while (elapsed.elapsed() < 2500);
@@ -56,9 +64,22 @@ void Instance::handle(std::function<void(bool)> command) {
             QObject::connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
             QObject::connect(socket, &QLocalSocket::readyRead, socket, readCommand);
             QTimer::singleShot(3000, socket, &QLocalSocket::abort);
+            socket->write("H", 1);
             readCommand();
         }
     };
     QObject::connect(&m_server, &QLocalServer::newConnection, &m_server, accept);
     accept();
+}
+
+void Instance::stop() {
+    m_server.close();
+    for (auto *socket : m_server.findChildren<QLocalSocket *>(Qt::FindDirectChildrenOnly)) {
+        if (socket->state() == QLocalSocket::ConnectedState) {
+            // A connected socket is still awaiting its command; handled ones are closing.
+            socket->write("R", 1);
+            socket->flush();
+            socket->disconnectFromServer();
+        }
+    }
 }

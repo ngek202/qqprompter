@@ -80,6 +80,7 @@ int main(int argc, char *argv[]) {
     placement.setEditing(backend.editing());
     window->show();
     if (!preview) {
+        QObject::connect(&app, &QGuiApplication::lastWindowClosed, &app, [&instance] { instance.stop(); });
         instance.handle([window](bool toggle) {
             window->setVisible(!toggle || !window->isVisible());
         });

@@ -11,6 +11,7 @@ public:
     explicit Instance(const QString &socketPath);
     Result start(bool toggle);
     void handle(std::function<void(bool toggle)> command);
+    void stop();
 
 private:
     QString m_socketPath;

@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QLockFile>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -563,6 +564,53 @@ private slots:
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);
     }
+    void launchRetriesDuringClose_data() {
+        QTest::addColumn<bool>("sendReady");
+        QTest::newRow("closed-before-ready") << false;
+        QTest::newRow("closed-after-ready") << true;
+    }
+
+    void launchRetriesDuringClose() {
+        QFETCH(bool, sendReady);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("qqprompter.sock");
+        QLockFile outgoingLock(path + ".lock");
+        QVERIFY(outgoingLock.tryLock());
+        QLocalServer outgoing;
+        QVERIFY(outgoing.listen(path));
+        QProcess launched;
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert("QT_QPA_PLATFORM", "offscreen");
+        env.insert("XDG_RUNTIME_DIR", dir.path());
+        env.insert("XDG_DATA_HOME", dir.path());
+        env.remove("OMARCHY_LOOK_SCREENSHOT");
+        launched.setProcessEnvironment(env);
+        launched.start(QCoreApplication::applicationDirPath() + "/teleprompter", {"--toggle"});
+        struct Cleanup {
+            QProcess &process;
+            ~Cleanup() { if (process.state() != QProcess::NotRunning) { process.kill(); process.waitForFinished(); } }
+        } cleanup{launched};
+        QVERIFY(outgoing.waitForNewConnection(2000));
+        auto *peer = outgoing.nextPendingConnection();
+        QVERIFY(peer);
+        if (sendReady) {
+            QCOMPARE(peer->write("H", 1), 1);
+            peer->flush();
+            QVERIFY(peer->bytesAvailable() || peer->waitForReadyRead(1000));
+            QCOMPARE(peer->read(1), QByteArray("T"));
+            QCOMPARE(peer->write("R", 1), 1);
+            peer->flush();
+        }
+        outgoing.close();
+        outgoingLock.unlock();
+        peer->disconnectFromServer();
+        // The successor must take ownership rather than exit after sending to the closer.
+        QTRY_VERIFY_WITH_TIMEOUT(QFile::exists(path + ".lock") || launched.state() == QProcess::NotRunning, 3000);
+        QCOMPARE(launched.state(), QProcess::Running);
+        QVERIFY(QFile::exists(path + ".lock"));
+    }
+
     void appRoutesConcurrentLaunchesAndRecoversAfterCrash() {
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
