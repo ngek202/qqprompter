@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Teleprompter
+Name=QQprompter
 Comment=Read a scrolling script near your camera
 Comment[da]=Læs et rullende manuskript ved kameraet
 Exec=teleprompter

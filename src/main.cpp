@@ -12,6 +12,7 @@
 #include <QUrl>
 
 #include "backend.h"
+#include "instance.h"
 #include "overlaywindow.h"
 #include "theme.h"
 #include "translator.h"
@@ -23,7 +24,25 @@ int main(int argc, char *argv[]) {
     }
     QGuiApplication app(argc, argv);
     app.setApplicationName("teleprompter");
-    app.setApplicationVersion("0.1.0");
+    app.setApplicationDisplayName("QQprompter");
+    app.setApplicationVersion("0.2.0");
+
+    const bool preview = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT");
+    const QString runtime = QStandardPaths::writableLocation(QStandardPaths::RuntimeLocation);
+    Instance instance(runtime + "/qqprompter.sock");
+    if (!preview) {
+        if (runtime.isEmpty()) {
+            qWarning("QQprompter: No per-user runtime directory.");
+            return 1;
+        }
+        switch (instance.start(app.arguments().contains("--toggle"))) {
+        case Instance::Result::Forwarded: return 0;
+        case Instance::Result::Failed:
+            qWarning("QQprompter: Could not contact or start the local reader.");
+            return 1;
+        case Instance::Result::Primary: break;
+        }
+    }
 
     // Matches the window to teleprompter.desktop, so the compositor (Wayland app_id)
     // and the launcher pick up the installed icon. The compiled-in copy covers
@@ -39,7 +58,7 @@ int main(int argc, char *argv[]) {
     app.installTranslator(&translator);
 
     Theme theme;
-    const auto draft = qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT") ? QString()
+    const auto draft = preview ? QString()
         : QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/draft.json";
     Backend backend(draft);
 
@@ -60,6 +79,12 @@ int main(int argc, char *argv[]) {
     placement.attach(window);
     placement.setEditing(backend.editing());
     window->show();
+    if (!preview) {
+        QObject::connect(&app, &QGuiApplication::lastWindowClosed, &app, [&instance] { instance.stop(); });
+        instance.handle([window](bool toggle) {
+            window->setVisible(!toggle || !window->isVisible());
+        });
+    }
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

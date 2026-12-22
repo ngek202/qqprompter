@@ -35,6 +35,7 @@ public:
     Q_INVOKABLE void setEndPosition(double end);
     Q_INVOKABLE void togglePlayback();
     Q_INVOKABLE void restart();
+    Q_INVOKABLE void pause() { setPlaying(false); }
     Q_INVOKABLE void advance(double seconds);
 
 signals:
