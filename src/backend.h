@@ -12,10 +12,10 @@ class Backend final : public QObject {
     Q_PROPERTY(bool editing READ editing NOTIFY editingChanged)
     Q_PROPERTY(bool canPlay READ canPlay NOTIFY canPlayChanged)
     Q_PROPERTY(QString saveError READ saveError NOTIFY saveErrorChanged)
-    Q_PROPERTY(int count READ count NOTIFY countChanged)
+    Q_PROPERTY(bool unsaved READ unsaved NOTIFY saveErrorChanged)
 
 public:
-    explicit Backend(QString draftPath = {}, QObject *parent = nullptr);
+    explicit Backend(QString draftPath, QObject *parent = nullptr);
     QString script() const { return m_script; }
     double speed() const { return m_speed; }
     double position() const { return m_position; }
@@ -23,6 +23,7 @@ public:
     bool editing() const { return m_editing; }
     bool canPlay() const { return !m_editing && m_hasText && m_end > 0; }
     QString saveError() const { return m_saveError; }
+    bool unsaved() const { return m_unsaved; }
 
     Q_INVOKABLE void edit();
     Q_INVOKABLE void finishEdit(const QString &text);
@@ -32,9 +33,6 @@ public:
     Q_INVOKABLE void restart();
     Q_INVOKABLE void advance(double seconds);
 
-    int count() const { return m_count; }
-    Q_INVOKABLE void primaryAction();
-
 signals:
     void scriptChanged();
     void speedChanged();
@@ -43,13 +41,12 @@ signals:
     void editingChanged();
     void canPlayChanged();
     void saveErrorChanged();
-    void countChanged();
 
 private:
     void setPosition(double position);
     void setPlaying(bool playing);
     void persist();
-    void setSaveError(const QString &error);
+    void setSaveError(const QString &error, bool unsaved = false);
 
     QString m_draftPath;
     QString m_script;
@@ -60,5 +57,5 @@ private:
     bool m_hasText = false;
     bool m_editing = true;
     bool m_playing = false;
-    int m_count = 0;
+    bool m_unsaved = false;
 };

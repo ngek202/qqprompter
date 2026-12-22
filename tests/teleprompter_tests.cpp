@@ -432,13 +432,13 @@ private slots:
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join('\n')));
     }
 
-    void windowLoadsAndAnswersTheKeyboard() {
+    void windowEditsAndPlays() {
         // A temp language and theme, so the test never depends on the desktop's.
         QTemporaryDir dir;
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend;
+        Backend backend(dir.filePath("draft.json"));
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -458,26 +458,40 @@ private slots:
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
 
-        auto *count = item(window->contentItem(), "count");
-        QVERIFY(count);
-        QTest::keyClick(window, Qt::Key_Space);
-        QCOMPARE(count->property("text").toString(), QString("1 press"));
-        QTest::keyClick(window, Qt::Key_Space);
-        QCOMPARE(count->property("text").toString(), QString("2 presses"));
-        QCOMPARE(backend.count(), 2);
-
-        // The caption reads on the accent: black on the fallback yellow.
-        auto *button = item(window->contentItem(), "countButton");
-        QVERIFY(button);
-        QCOMPARE(button->property("contentItem").value<QQuickItem *>()->property("color").value<QColor>(),
-                 theme.accentForeground());
-
-        auto *help = window->findChild<QObject *>("help");
-        QTest::keyClick(window, '?');
-        QTRY_VERIFY(help->property("opened").toBool());
-        // A Material popup animates out: `opened` drops at once, `visible` after.
-        QTest::keyClick(window, Qt::Key_Escape);
-        QTRY_VERIFY(!help->property("visible").toBool());
+        auto *editor = item(window->contentItem(), "scriptEditor");
+        QVERIFY(editor && editor->isVisible());
+        const auto click = [&](const QString &name) {
+            auto *button = item(window->contentItem(), name);
+            QVERIFY2(button && button->isVisible() && button->isEnabled(), qPrintable(name));
+            const auto center = button->mapToScene({button->width() / 2, button->height() / 2});
+            QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, center.toPoint());
+        };
+        QTest::keyClick(window, Qt::Key_A);
+        QTest::keyClick(window, Qt::Key_Return);
+        QTest::keyClick(window, Qt::Key_B);
+        click("readButton");
+        const QString script = "a\nb";
+        QTRY_COMPARE(backend.script(), script);
+        auto *prompt = item(window->contentItem(), "readingScript");
+        QVERIFY(prompt && prompt->isVisible());
+        QCOMPARE(prompt->property("text").toString(), script);
+        click("speedUp");
+        QCOMPARE(backend.speed(), 45.0);
+        click("playButton");
+        QVERIFY(backend.playing());
+        QTRY_VERIFY(backend.position() > 0);
+        click("playButton");
+        QVERIFY(!backend.playing());
+        const auto pausedAt = backend.position();
+        click("editButton");
+        QVERIFY(editor->isVisible());
+        click("readButton");
+        QCOMPARE(backend.position(), pausedAt);
+        click("editButton");
+        editor->setProperty("text", "New script");
+        click("readButton");
+        QCOMPARE(backend.position(), 0.0);
+        QCOMPARE(backend.script(), QString("New script"));
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);

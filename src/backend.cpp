@@ -43,7 +43,7 @@ void Backend::finishEdit(const QString &text) {
         m_hasText = !text.trimmed().isEmpty();
         emit scriptChanged();
         persist();
-    } else if (!m_saveError.isEmpty() && m_hasText) {
+    } else if (m_unsaved) {
         persist();
     }
     if (m_editing) {
@@ -120,20 +120,16 @@ void Backend::persist() {
     if (!QDir().mkpath(QFileInfo(m_draftPath).absolutePath()) || !file.open(QIODevice::WriteOnly)
         || !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
         || file.write(bytes) != bytes.size() || !file.commit()) {
-        setSaveError(tr("Could not save the draft."));
+        setSaveError(tr("Could not save the draft."), true);
         return;
     }
     setSaveError({});
 }
 
-void Backend::setSaveError(const QString &error) {
-    if (error != m_saveError) {
+void Backend::setSaveError(const QString &error, bool unsaved) {
+    if (error != m_saveError || unsaved != m_unsaved) {
         m_saveError = error;
+        m_unsaved = unsaved;
         emit saveErrorChanged();
     }
-}
-
-void Backend::primaryAction() {
-    ++m_count;
-    emit countChanged();
 }

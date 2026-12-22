@@ -1,8 +1,9 @@
 [Desktop Entry]
 Type=Application
 Name=Teleprompter
-Comment=One line on what it does
-Exec=teleprompter %f
+Comment=Read a scrolling script near your camera
+Comment[da]=Læs et rullende manuskript ved kameraet
+Exec=teleprompter
 Icon=teleprompter
 Terminal=false
 Categories=Utility;

@@ -57,6 +57,7 @@ void OverlayWindow::setEditing(bool editing) {
     if (m_layer) {
         m_layer->setKeyboardInteractivity(editing ? LayerShellQt::Window::KeyboardInteractivityOnDemand
                                                   : LayerShellQt::Window::KeyboardInteractivityNone);
+        m_window->update();
     }
 }
 
@@ -74,7 +75,7 @@ void OverlayWindow::beginDrag(QPointF localPointer) {
     m_dragging = m_layer != nullptr;
 }
 
-void OverlayWindow::dragTo(QPointF) {
+void OverlayWindow::dragTo() {
     if (!m_dragging)
         return;
     m_pendingMotion = true;

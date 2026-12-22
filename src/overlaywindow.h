@@ -16,7 +16,7 @@ public:
     void attach(QQuickWindow *window);
     Q_INVOKABLE void setEditing(bool editing);
     Q_INVOKABLE void beginDrag(QPointF localPointer);
-    Q_INVOKABLE void dragTo(QPointF localPointer);
+    Q_INVOKABLE void dragTo();
     Q_INVOKABLE void endDrag();
 
 private:

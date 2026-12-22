@@ -1,9 +1,19 @@
 {
-  "%Ln presses": { "one": "%Ln press", "other": "%Ln presses" },
-  "Count": "Count",
+  "%1 px/s": "%1 px/s",
+  "Add a script to start reading.": "Add a script to start reading.",
+  "Close": "Close",
+  "Close without saving?": "Close without saving?",
   "Could not read the saved draft.": "Could not read the saved draft.",
   "Could not save the draft.": "Could not save the draft.",
-  "Count one more": "Count one more",
-  "Quit": "Quit",
-  "Show or hide the shortcuts": "Show or hide the shortcuts"
+  "Drag to move": "Drag to move",
+  "Edit": "Edit",
+  "Faster": "Faster",
+  "Paste or type your script here…": "Paste or type your script here…",
+  "Pause": "Pause",
+  "Play": "Play",
+  "Read": "Read",
+  "Restart": "Restart",
+  "Script": "Script",
+  "Slower": "Slower",
+  "Teleprompter": "Teleprompter"
 }

@@ -1,4 +1,4 @@
-// teleprompter — one line on what it does.
+// A compact layer-shell teleprompter for Omarchy.
 
 #include <QGuiApplication>
 #include <QIcon>
@@ -58,6 +58,7 @@ int main(int argc, char *argv[]) {
         return 1;
     window->setProperty("placement", QVariant::fromValue(&placement));
     placement.attach(window);
+    placement.setEditing(backend.editing());
     window->show();
 
     // `omarchy agent look app` runs the app offscreen with these set, to see

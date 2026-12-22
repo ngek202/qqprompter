@@ -1,0 +1,27 @@
+# Teleprompter
+
+![Teleprompter reading mode, with a large script above the playback controls](docs/reading.png)
+
+A standalone Qt teleprompter for Omarchy and Hyprland. Drag it under your webcam, even over the QuickShell bar. It covers only its own rectangle, does not change the bar or its reserved space, and keeps scrolling while you use another app.
+
+1. Open **Teleprompter** from the launcher. Drag the grip at the top to position it.
+2. Paste or type your script. Choose **Read** to collapse the editor.
+3. Choose **Play**, use **− / +** to change scroll speed, and use **Pause** or **Restart** as needed. **Edit** pauses playback, and **Close** reveals the bar again.
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+Enter | Switch from the editor to reading mode |
+| Ctrl+W or Ctrl+Q | Close while the editor has focus |
+
+The app keeps one draft and the last speed in local app data (`~/.local/share/teleprompter/draft.json` by default). It reopens paused. Display shares and recordings can show the strip. The app does not use the microphone or network.
+
+## Build and install
+
+Requires Hyprland, Qt 6 with Qt Quick and Wayland, LayerShellQt, and CMake. The first version stays on the primary display.
+
+```sh
+bin/test
+cmake --install build --prefix ~/.local
+```
+
+The tests exercise the backend and real QML window offscreen. Check stacking, drag, and focus on a running Hyprland session.
