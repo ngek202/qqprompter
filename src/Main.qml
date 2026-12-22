@@ -10,7 +10,8 @@ ApplicationWindow {
                      + controls.Layout.preferredHeight
                      + (saveNotice.visible ? Math.ceil(saveNotice.implicitHeight) : 0), Screen.height || 380)
     flags: Qt.FramelessWindowHint
-    title: qsTr("Teleprompter")
+    title: "QQprompter"
+    onVisibleChanged: if (!visible) backend.pause()
     color: theme.background
     property var placement: null
     property bool closeWithoutSaving: false

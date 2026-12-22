@@ -28,6 +28,7 @@ target_link_libraries(teleprompter PRIVATE teleprompter_core)
 # The tests load the real Main.qml, so they carry the resources too.
 enable_testing()
 add_executable(teleprompter_tests tests/teleprompter_tests.cpp src/resources.qrc)
+add_dependencies(teleprompter_tests teleprompter)
 target_link_libraries(teleprompter_tests PRIVATE teleprompter_core Qt6::Test)
 add_test(NAME teleprompter_tests COMMAND teleprompter_tests)
 set_tests_properties(teleprompter_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)

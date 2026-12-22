@@ -4,6 +4,7 @@
 #include <QJsonObject>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickItem>
@@ -537,21 +538,78 @@ private slots:
         click("playButton");
         QVERIFY(backend.playing());
         QTRY_VERIFY(backend.position() > 0);
-        click("playButton");
+        window->hide();
         QVERIFY(!backend.playing());
         const auto pausedAt = backend.position();
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QCOMPARE(backend.position(), pausedAt);
+        QVERIFY(!backend.playing());
         click("editButton");
         QVERIFY(editor->isVisible());
         click("readButton");
         QCOMPARE(backend.position(), pausedAt);
         click("editButton");
         editor->setProperty("text", "New script");
+        window->hide();
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        QCOMPARE(editor->property("text").toString(), QString("New script"));
+        QCOMPARE(backend.script(), script);
         click("readButton");
         QCOMPARE(backend.position(), 0.0);
         QCOMPARE(backend.script(), QString("New script"));
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);
+    }
+    void appRoutesConcurrentLaunchesAndRecoversAfterCrash() {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        auto env = QProcessEnvironment::systemEnvironment();
+        env.insert("QT_QPA_PLATFORM", "offscreen");
+        env.insert("XDG_RUNTIME_DIR", dir.path());
+        env.insert("XDG_DATA_HOME", dir.path());
+        env.remove("OMARCHY_LOOK_SCREENSHOT");
+        const auto app = QCoreApplication::applicationDirPath() + "/teleprompter";
+        struct AppProcess : QProcess {
+            ~AppProcess() override {
+                if (state() != NotRunning) {
+                    kill();
+                    waitForFinished();
+                }
+            }
+        } first, second, toggle, restarted, afterRestart;
+        const auto launch = [&](QProcess &process, const QStringList &args = {}) {
+            process.setProcessEnvironment(env);
+            process.start(app, args);
+        };
+        launch(first);
+        launch(second);
+        QTRY_VERIFY_WITH_TIMEOUT(first.state() == QProcess::NotRunning
+                                 || second.state() == QProcess::NotRunning, 4000);
+        auto &primary = first.state() == QProcess::NotRunning ? second : first;
+        auto &follower = &primary == &first ? second : first;
+        QCOMPARE(primary.state(), QProcess::Running);
+        QCOMPARE(follower.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(follower.exitCode(), 0);
+        launch(toggle, {"--toggle"});
+        QVERIFY(toggle.waitForFinished(4000));
+        QCOMPARE(toggle.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(toggle.exitCode(), 0);
+        QCOMPARE(primary.state(), QProcess::Running);
+        primary.kill();
+        QVERIFY(primary.waitForFinished());
+        launch(restarted);
+        QVERIFY(restarted.waitForStarted());
+        launch(afterRestart, {"--toggle"});
+        QTRY_VERIFY_WITH_TIMEOUT(restarted.state() == QProcess::NotRunning
+                                 || afterRestart.state() == QProcess::NotRunning, 4000);
+        auto &newPrimary = restarted.state() == QProcess::NotRunning ? afterRestart : restarted;
+        auto &newFollower = &newPrimary == &restarted ? afterRestart : restarted;
+        QCOMPARE(newPrimary.state(), QProcess::Running);
+        QCOMPARE(newFollower.exitStatus(), QProcess::NormalExit);
+        QCOMPARE(newFollower.exitCode(), 0);
     }
 };
 
