@@ -18,10 +18,12 @@ OverlayWindow::OverlayWindow(QObject *parent) : QObject(parent) {
     connect(&m_cursor, &QLocalSocket::disconnected, this, [this] {
         m_response += m_cursor.readAll();
         const auto pos = QJsonDocument::fromJson(m_response).object();
-        if (m_dragging && pos.value("x").isDouble() && pos.value("y").isDouble() && m_window->screen()) {
+        if ((m_dragging || m_finishingDrag) && pos.value("x").isDouble()
+            && pos.value("y").isDouble() && m_window->screen()) {
             const QPointF cursor(pos.value("x").toDouble(), pos.value("y").toDouble());
             place((cursor - m_window->screen()->geometry().topLeft() - m_grab).toPoint());
         }
+        m_finishingDrag = false;
         if (m_dragging && m_pendingMotion)
             requestCursor();
     });
@@ -71,6 +73,7 @@ void OverlayWindow::place(QPoint origin) {
 }
 
 void OverlayWindow::beginDrag(QPointF localPointer) {
+    cancelDrag();
     m_grab = localPointer;
     m_dragging = m_layer != nullptr;
 }
@@ -85,7 +88,21 @@ void OverlayWindow::dragTo() {
 
 void OverlayWindow::endDrag() {
     m_dragging = false;
+    if (m_pendingMotion) {
+        // Replace an older in-flight query with the latest pointer position.
+        cancelDrag();
+        m_finishingDrag = true;
+        requestCursor();
+    } else {
+        m_finishingDrag = m_cursor.state() != QLocalSocket::UnconnectedState;
+    }
+}
+
+void OverlayWindow::cancelDrag() {
+    m_dragging = false;
+    m_finishingDrag = false;
     m_pendingMotion = false;
+    m_cursor.abort();
 }
 
 void OverlayWindow::requestCursor() {

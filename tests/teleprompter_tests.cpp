@@ -245,6 +245,35 @@ private slots:
         QCOMPARE(original.readAll(), QByteArray("original"));
     }
 
+    void staleInstanceDoesNotOverwriteNewerDraft() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("draft.json");
+        Backend first(path);
+        first.finishEdit("Old script");
+        Backend second(path);
+        first.edit();
+        first.finishEdit("New script");
+        second.setSpeed(80);
+        QVERIFY(second.unsaved());
+        QCOMPARE(readCatalog(path).value("script").toString(), QString("New script"));
+        QCOMPARE(readCatalog(path).value("speed").toDouble(), 40.0);
+    }
+
+    void unreadableDraftIsNotReplaced() {
+        QTemporaryDir dir;
+        const auto path = dir.filePath("draft.json");
+        const QByteArray oldDraft = "{malformed draft";
+        QVERIFY(write(path, oldDraft));
+        Backend backend(path);
+        QVERIFY(!backend.saveError().isEmpty());
+        backend.finishEdit("Another draft");
+        backend.setSpeed(80);
+        QVERIFY(backend.unsaved());
+        QFile original(path);
+        QVERIFY(original.open(QIODevice::ReadOnly));
+        QCOMPARE(original.readAll(), oldDraft);
+    }
+
     void themeFallsBack() {
         QTemporaryDir dir;
         Theme theme(dir.path());

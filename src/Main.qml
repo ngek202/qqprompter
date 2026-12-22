@@ -93,7 +93,7 @@ ApplicationWindow {
                     onPressed: mouse => win.placement?.beginDrag(handle.mapToItem(win.contentItem, mouse.x, mouse.y))
                     onPositionChanged: win.placement?.dragTo()
                     onReleased: win.placement?.endDrag()
-                    onCanceled: win.placement?.endDrag()
+                    onCanceled: win.placement?.cancelDrag()
                 }
                 ToolTip.visible: drag.containsMouse && !drag.pressed
                 ToolTip.delay: 850

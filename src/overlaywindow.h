@@ -18,6 +18,7 @@ public:
     Q_INVOKABLE void beginDrag(QPointF localPointer);
     Q_INVOKABLE void dragTo();
     Q_INVOKABLE void endDrag();
+    Q_INVOKABLE void cancelDrag();
 
 private:
     void place(QPoint origin);
@@ -29,5 +30,6 @@ private:
     QPoint m_origin;
     QPointF m_grab;
     bool m_dragging = false;
+    bool m_finishingDrag = false;
     bool m_pendingMotion = false;
 };

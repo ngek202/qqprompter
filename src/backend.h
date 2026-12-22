@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QByteArray>
 #include <QObject>
 #include <QString>
 
@@ -49,6 +50,8 @@ private:
     void setSaveError(const QString &error, bool unsaved = false);
 
     QString m_draftPath;
+    QByteArray m_diskDraft;
+    bool m_draftReadFailed = false;
     QString m_script;
     QString m_saveError;
     double m_speed = 40;

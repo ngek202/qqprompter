@@ -4,6 +4,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLockFile>
 #include <QSaveFile>
 #include <cmath>
 #include <utility>
@@ -12,12 +13,13 @@ Backend::Backend(QString draftPath, QObject *parent) : QObject(parent), m_draftP
     if (m_draftPath.isEmpty() || !QFileInfo::exists(m_draftPath))
         return;
     QFile file(m_draftPath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        setSaveError(tr("Could not read the saved draft."));
-        return;
-    }
-    const auto draft = QJsonDocument::fromJson(file.readAll()).object();
-    if (!draft.value("script").isString() || !draft.value("speed").isDouble()) {
+    const bool opened = file.open(QIODevice::ReadOnly);
+    if (opened)
+        m_diskDraft = file.readAll();
+    const auto draft = QJsonDocument::fromJson(m_diskDraft).object();
+    if (!opened || file.error() != QFileDevice::NoError
+        || !draft.value("script").isString() || !draft.value("speed").isDouble()) {
+        m_draftReadFailed = true;
         setSaveError(tr("Could not read the saved draft."));
         return;
     }
@@ -114,15 +116,35 @@ void Backend::setPlaying(bool playing) {
 void Backend::persist() {
     if (m_draftPath.isEmpty())
         return;
+    if (m_draftReadFailed) {
+        setSaveError(tr("The original draft could not be read and was not replaced."), true);
+        return;
+    }
+    QLockFile lock(m_draftPath + ".lock");
+    if (!QDir().mkpath(QFileInfo(m_draftPath).absolutePath()) || !lock.tryLock(0)) {
+        setSaveError(tr("Could not save the draft."), true);
+        return;
+    }
+    // Hold the lock from comparison to commit so two open prompts cannot
+    // overwrite each other's script or speed with a stale snapshot.
+    QFile current(m_draftPath);
+    const bool exists = current.exists();
+    if (exists != !m_diskDraft.isNull()
+        || (exists && (!current.open(QIODevice::ReadOnly) || current.readAll() != m_diskDraft
+                       || current.error() != QFileDevice::NoError))) {
+        setSaveError(tr("The saved draft changed elsewhere. Your changes were not saved."), true);
+        return;
+    }
+    current.close();
     QSaveFile file(m_draftPath);
     file.setDirectWriteFallback(false);
     const auto bytes = QJsonDocument(QJsonObject{{"script", m_script}, {"speed", m_speed}}).toJson(QJsonDocument::Compact);
-    if (!QDir().mkpath(QFileInfo(m_draftPath).absolutePath()) || !file.open(QIODevice::WriteOnly)
-        || !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
+    if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
         || file.write(bytes) != bytes.size() || !file.commit()) {
         setSaveError(tr("Could not save the draft."), true);
         return;
     }
+    m_diskDraft = bytes;
     setSaveError({});
 }
 

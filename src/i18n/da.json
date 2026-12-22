@@ -15,5 +15,7 @@
   "Restart": "Start forfra",
   "Script": "Manuskript",
   "Slower": "Langsommere",
-  "Teleprompter": "Teleprompter"
+  "Teleprompter": "Teleprompter",
+  "The original draft could not be read and was not replaced.": "Den oprindelige kladde kunne ikke læses og blev ikke erstattet.",
+  "The saved draft changed elsewhere. Your changes were not saved.": "Den gemte kladde er ændret et andet sted. Dine ændringer blev ikke gemt."
 }
