@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.ngek202.qqprompter",
+  "name": "QQprompter",
+  "version": "0.2.0",
+  "author": "ngek202",
+  "license": "MIT",
+  "description": "Show or hide a two-line teleprompter from the Omarchy bar.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "QQprompter",
+    "description": "Toggle the QQprompter reading strip.",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
