@@ -14,6 +14,7 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "overlaywindow.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -167,6 +168,13 @@ class TeleprompterTests : public QObject {
     Q_OBJECT
 
 private slots:
+    void clampsOverlayOrigin() {
+        const QSize window(800, 300), output(1536, 864);
+        QCOMPARE(clampOrigin({-20, -9}, window, output), QPoint(0, 0));
+        QCOMPARE(clampOrigin({900, 800}, window, output), QPoint(736, 564));
+        QCOMPARE(clampOrigin({40, 50}, window, output), QPoint(40, 50));
+    }
+
     void initTestCase() { QQuickStyle::setStyle("Material"); }
 
     void primaryActionCounts() {
@@ -383,6 +391,7 @@ private slots:
         QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
         QVERIFY(window);
+        window->show();
         QVERIFY(QTest::qWaitForWindowExposed(window));
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));

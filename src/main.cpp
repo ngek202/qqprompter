@@ -11,10 +11,15 @@
 #include <QUrl>
 
 #include "backend.h"
+#include "overlaywindow.h"
 #include "theme.h"
 #include "translator.h"
 
 int main(int argc, char *argv[]) {
+    if (!qEnvironmentVariableIsSet("OMARCHY_LOOK_SCREENSHOT") && qEnvironmentVariable("QT_QPA_PLATFORM") != "offscreen") {
+        qputenv("QT_QPA_PLATFORM", "wayland");
+        qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell");
+    }
     QGuiApplication app(argc, argv);
     app.setApplicationName("teleprompter");
     app.setApplicationVersion("0.1.0");
@@ -35,6 +40,7 @@ int main(int argc, char *argv[]) {
     Theme theme;
     Backend backend;
 
+    OverlayWindow placement;
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
     engine.rootContext()->setContextProperty("translator", &translator);
@@ -43,6 +49,13 @@ int main(int argc, char *argv[]) {
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().constFirst());
+    if (!window)
+        return 1;
+    window->setProperty("placement", QVariant::fromValue(&placement));
+    placement.attach(window);
+    window->show();
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,

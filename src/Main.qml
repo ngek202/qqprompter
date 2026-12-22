@@ -5,11 +5,10 @@ import QtQuick.Layouts
 
 ApplicationWindow {
     id: win
-    width: 960
-    height: 680
-    minimumWidth: 640
-    minimumHeight: 460
-    visible: true
+    width: 620
+    height: 230
+    flags: Qt.FramelessWindowHint
+    property var placement: null
     title: "Teleprompter"
     color: theme.background
 
@@ -64,6 +63,31 @@ ApplicationWindow {
                     verticalAlignment: Text.AlignVCenter
                 }
             }
+        }
+    }
+
+    header: Rectangle {
+        height: 32
+        color: theme.colors.selection || theme.background
+        Label {
+            anchors.centerIn: parent
+            text: "━━━━"
+        }
+        MouseArea {
+            anchors.fill: parent
+            anchors.rightMargin: 44
+            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+            preventStealing: true
+            onPressed: mouse => win.placement?.beginDrag(Qt.point(mouse.x, mouse.y))
+            onPositionChanged: mouse => win.placement?.dragTo(Qt.point(mouse.x, mouse.y))
+            onReleased: win.placement?.endDrag()
+            onCanceled: win.placement?.endDrag()
+        }
+        ToolButton {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: "×"
+            onClicked: win.close()
         }
     }
 
