@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Teleprompter
+Comment=One line on what it does
+Exec=teleprompter %f
+Icon=teleprompter
+Terminal=false
+Categories=Utility;
+StartupWMClass=teleprompter
